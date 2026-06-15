@@ -179,6 +179,25 @@
  */
 
 /**
+ * A DNSKEY as exchanged with the /api/domains/:fqdn/dnssec endpoint.
+ *
+ * @typedef {Object} DnssecKey
+ * @property {number} [flags]
+ * @property {number} [alg]
+ * @property {number} [protocol]
+ * @property {string} [pubKey]
+ */
+
+/**
+ * Server response to GET and PUT /api/domains/:fqdn/dnssec.
+ *
+ * @typedef {Object} DnssecResponse
+ * @property {string} [fqdn]
+ * @property {boolean} [enabled]
+ * @property {DnssecKey[]} [keys]
+ */
+
+/**
  * Domain price record returned in domain search results.
  *
  * @typedef {Object} DomainPrice
