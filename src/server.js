@@ -19,6 +19,8 @@ import { listDnsRecords } from "./tools/list-dns-records.js";
 import { updateDnsRecords } from "./tools/update-dns-records.js";
 import { listNameservers } from "./tools/list-nameservers.js";
 import { updateNameservers } from "./tools/update-nameservers.js";
+import { getDnssec } from "./tools/get-dnssec.js";
+import { updateDnssec } from "./tools/update-dnssec.js";
 
 /** @typedef {import('./types.js').Tool} Tool */
 
@@ -41,6 +43,8 @@ const tools = [
   updateDnsRecords,
   listNameservers,
   updateNameservers,
+  getDnssec,
+  updateDnssec,
 ];
 /** @type {Map<string, Tool>} */
 const byName = new Map(tools.map((t) => [t.definition.name, t]));

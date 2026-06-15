@@ -47,6 +47,8 @@ Ask your agent things like:
 | `update_dns_records` | Add, remove, or change DNS records for a registered domain. |
 | `list_nameservers` | Show a registered domain's authoritative nameservers. |
 | `update_nameservers` | Point a registered domain at custom nameservers (e.g. Cloudflare) or reset to Haraldr DNS. |
+| `get_dnssec` | Show whether DNSSEC is enabled for a registered domain and list its DNSKEYs. |
+| `update_dnssec` | Enable or disable DNSSEC for a registered domain (e.g. clear a stale DS record after a DNS move). |
 
 ## Buying a domain
 

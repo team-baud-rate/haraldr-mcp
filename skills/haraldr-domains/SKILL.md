@@ -1,6 +1,6 @@
 ---
 name: haraldr-domains
-description: Search for available domain names and buy them through Haraldr. Use this skill whenever the user wants to find, check availability of, register, purchase, or buy a domain name (.com, .io, .net, etc.), brainstorm domain ideas for a project/startup/blog, confirm a Stripe payment for a domain, list domains they've already registered, view or edit DNS records, or change a domain's nameservers (e.g. point it at Cloudflare) — even if they don't explicitly mention "Haraldr" by name.
+description: Search for available domain names and buy them through Haraldr. Use this skill whenever the user wants to find, check availability of, register, purchase, or buy a domain name (.com, .io, .net, etc.), brainstorm domain ideas for a project/startup/blog, confirm a Stripe payment for a domain, list domains they've already registered, view or edit DNS records, change a domain's nameservers (e.g. point it at Cloudflare), or enable/disable DNSSEC (including fixing an invalid or stale DS record that breaks a domain after a DNS move) — even if they don't explicitly mention "Haraldr" by name.
 ---
 
 # Haraldr Domains
@@ -18,6 +18,7 @@ Trigger on any of these:
 - Listing domains the user already owns through Haraldr
 - Viewing or editing DNS records (`point acme.io at my server`, `add a TXT record`)
 - Viewing or changing nameservers (`what nameservers does acme.io use?`, `move my DNS to Cloudflare`)
+- Enabling or disabling DNSSEC (`turn on DNSSEC for acme.io`, `Cloudflare says there's an invalid DS record — remove it`, `my site SERVFAILs after moving DNS`)
 
 If the user wants to *manage a domain registered elsewhere*, this skill doesn't apply — Haraldr only manages domains it sold. DNS for domains registered **through Haraldr** is in scope (see [Managing DNS](#managing-dns)).
 
@@ -196,6 +197,44 @@ update_nameservers({ domain: "acme.io", reset: true })
 
 This points the domain back at Openprovider's nameservers and re-enables its Haraldr-hosted zone — any records still in it (`list_dns_records`) become authoritative again. No confirmation is needed.
 
+## Managing DNSSEC
+
+DNSSEC is controlled at the **registrar** level, separately from a domain's DNS records and nameservers. Enrollment lives as a **DS record in the parent zone** (e.g. the `.io` registry); turning DNSSEC on publishes it, turning DNSSEC off withdraws it. This is *not* one of the `list_dns_records` record types — use the DNSSEC tools instead.
+
+**Viewing.** For "is DNSSEC on for acme.io?" or before a change:
+
+```
+get_dnssec({ domain: "acme.io" })
+```
+
+The output reports whether DNSSEC is enabled and lists any DNSKEYs registered at the registry (KSK = key signing key, ZSK = zone signing key).
+
+**Disabling** — the common case. This is the fix when a domain breaks after its DNS was moved to another provider: a stale DS record remains at the registry while the new DNS host serves no matching key, so validating resolvers return `SERVFAIL` and the site goes dark.
+
+```
+update_dnssec({ domain: "acme.io", enabled: false })
+```
+
+This withdraws the key data from the registry. Propagation takes minutes to hours; if the user asks "why is it still failing", suggest waiting before debugging.
+
+**Enabling:**
+
+```
+update_dnssec({
+  domain: "acme.io",
+  enabled: true,
+  keys: [{ flags: 257, alg: 13, pubKey: "<base64 DNSKEY public key>" }],
+})
+```
+
+Rules to follow:
+
+- A domain on **Haraldr DNS** is signed automatically — call with just `enabled: true` and **omit `keys`**.
+- A domain on **custom nameservers** (Cloudflare, Route 53, …) must supply the DNSKEY(s) from that provider via `keys`; enabling without keys returns a `dnssec_keys_required` message. Up to 4 keys.
+- `flags` is 257 (KSK) or 256 (ZSK); `alg` is the DNSSEC algorithm number (e.g. 13 for ECDSA P-256, 8 for RSA/SHA-256); `protocol` is always 3 (the default). `pubKey` is the **DNSKEY public key itself, base64-encoded — not a DS digest**.
+- **Never invent a DNSKEY.** Ask the user for the key from their DNS provider; a wrong key breaks resolution exactly like a stale DS record does.
+- Confirm a disable with the user when DNSSEC is currently working (`To confirm: turn DNSSEC off for acme.io?`) — it removes a security protection. When DNSSEC is already broken (SERVFAIL), disabling is the remedy, so just explain and proceed.
+
 ## Logout
 
 Call `logout` when the user explicitly asks to sign out, or when they're handing the machine to someone else. Don't logout unprompted — sessions are durable and convenient.
@@ -215,3 +254,4 @@ Call `logout` when the user explicitly asks to sign out, or when they're handing
 - Don't retry `order_domain` after a payment failure — that creates a second order.
 - Don't ask the user for their password — Haraldr uses email codes only.
 - Don't pass `confirm: true` to `update_nameservers` without first showing the user the warning and getting their explicit OK.
+- Don't enable DNSSEC with invented DNSKEYs — the key must come from the domain's DNS provider; a wrong key breaks resolution. And don't disable DNSSEC that's currently working without confirming with the user first.
