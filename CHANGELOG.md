@@ -1,3 +1,10 @@
+# [0.5.0](https://github.com/team-baud-rate/haraldr-mcp/compare/v0.4.1...v0.5.0) (2026-06-15)
+
+
+### Features
+
+* add get_dnssec and update_dnssec tools ([a8f4590](https://github.com/team-baud-rate/haraldr-mcp/commit/a8f4590d0d444e547fd3277446a63229312af327))
+
 ## [0.4.1](https://github.com/team-baud-rate/haraldr-mcp/compare/v0.4.0...v0.4.1) (2026-06-12)
 
 
